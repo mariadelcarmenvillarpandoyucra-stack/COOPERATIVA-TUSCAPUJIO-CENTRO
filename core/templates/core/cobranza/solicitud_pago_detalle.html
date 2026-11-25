@@ -1,0 +1,79 @@
+{% extends "core/base.html" %}
+
+{% block title %}Revisar solicitud QR{% endblock %}
+
+{% block content %}
+<div>
+    <div class="pagina-header">
+        <h1>Solicitud de pago #{{ solicitud.id_solicitud }}</h1>
+        <a class="btn-accion" href="{% url 'lista_solicitudes_pago' %}">Volver a solicitudes</a>
+    </div>
+
+    {% if error %}
+        <div class="mensaje-error">{{ error }}</div>
+    {% endif %}
+
+    <section class="panel">
+        <p><strong>Socio:</strong> {{ solicitud.id_socio.numero_socio }} — {{ solicitud.id_socio.nombres }} {{ solicitud.id_socio.apellidos }}</p>
+        <p><strong>Enviada:</strong> {{ solicitud.fecha_solicitud|date:"d/m/Y H:i" }}</p>
+        <p><strong>Estado:</strong> {{ solicitud.get_estado_display }}</p>
+        <p><strong>Total declarado:</strong> Bs. {{ solicitud.monto_total|floatformat:2 }}</p>
+
+        <h2>Deudas incluidas</h2>
+        {% for detalle in solicitud.detalles.all %}
+            <p>
+                Periodo {{ detalle.id_deuda.id_periodo.mes|stringformat:"02d" }}/{{ detalle.id_deuda.id_periodo.gestion }}
+                — Bs. {{ detalle.importe|floatformat:2 }}
+            </p>
+        {% empty %}
+            <p>No hay deudas asociadas a esta solicitud.</p>
+        {% endfor %}
+
+        <h2>Comprobante adjunto</h2>
+        <p>
+            <a href="{% url 'ver_comprobante_solicitud_pago' solicitud.id_solicitud %}" target="_blank" rel="noopener">
+                Abrir comprobante en otra pestaña
+            </a>
+        </p>
+        <img
+            src="{% url 'ver_comprobante_solicitud_pago' solicitud.id_solicitud %}"
+            alt="Comprobante adjunto"
+            style="display:block;max-height:620px;max-width:100%;margin:16px auto;"
+        >
+
+        {% if solicitud.estado == "PENDIENTE" %}
+            <h2>Resolver solicitud</h2>
+            <form method="post" style="margin-bottom:16px;">
+                {% csrf_token %}
+                <label for="observacion-aprobar">Observación opcional</label>
+                <textarea id="observacion-aprobar" name="observacion" maxlength="300" rows="3" style="display:block;width:100%;margin:8px 0;"></textarea>
+                <button class="btn-principal" type="submit" name="accion" value="aprobar">
+                    Aprobar y registrar pago
+                </button>
+            </form>
+            <form method="post">
+                {% csrf_token %}
+                <label for="observacion-rechazar">Motivo del rechazo (obligatorio)</label>
+                <textarea id="observacion-rechazar" name="observacion" maxlength="300" rows="3" required style="display:block;width:100%;margin:8px 0;"></textarea>
+                <button class="btn-accion" type="submit" name="accion" value="rechazar">
+                    Rechazar solicitud
+                </button>
+            </form>
+        {% else %}
+            <p>
+                <strong>Revisada por:</strong>
+                {{ solicitud.id_usuario_revision.nombre_completo|default:"—" }}
+                {% if solicitud.fecha_revision %} el {{ solicitud.fecha_revision|date:"d/m/Y H:i" }}{% endif %}
+            </p>
+            {% if solicitud.observacion_revision %}
+                <p><strong>Observación:</strong> {{ solicitud.observacion_revision }}</p>
+            {% endif %}
+            {% if solicitud.estado == "APROBADA" %}
+                <a class="btn-principal" href="{% url 'recibo_pago_socio' solicitud.id_solicitud %}" target="_blank" rel="noopener">
+                    Abrir recibo imprimible
+                </a>
+            {% endif %}
+        {% endif %}
+    </section>
+</div>
+{% endblock %}

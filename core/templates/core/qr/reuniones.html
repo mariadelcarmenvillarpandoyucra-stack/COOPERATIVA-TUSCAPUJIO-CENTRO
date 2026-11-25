@@ -1,0 +1,109 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Reuniones QR{% endblock %}
+
+{% block content %}
+
+<div class="pagina">
+
+    <div class="pagina-header">
+        <h1>Reuniones</h1>
+
+        <div>
+            {% if usuario.id_rol_id == 1 %}
+            <a href="{% url 'nueva_reunion_qr' %}" class="btn-principal">
+                + Nueva reunión
+            </a>
+            {% endif %}
+
+            <a href="{% url 'tarjetas_qr' %}" class="btn-principal">
+                Ver tarjetas QR
+            </a>
+            <a href="{% url 'escaner_asistencia_qr' %}"
+                class="btn-principal">
+                Escanear asistencias
+            </a>
+            {% if usuario.id_rol_id == 1 %}
+            <a href="{% url 'lista_asistencias' %}" class="btn-accion">
+                Historial manual (archivo)
+            </a>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="tabla-contenedor">
+        <table class="tabla-socios">
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Reunión</th>
+                    <th>Fecha</th>
+                    <th>Hora</th>
+                    <th>Estado</th>
+                    <th>Asistencias</th>
+                    <th>Acciones</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for reunion in reuniones %}
+                <tr>
+                    <td>{{ reunion.id_reunion }}</td>
+                    <td>{{ reunion.titulo }}</td>
+                    <td>{{ reunion.fecha|date:"d/m/Y" }}</td>
+                    <td>{{ reunion.hora|time:"H:i"|default:"-" }}</td>
+                <td>
+                    {{ reunion.estado }}
+                </td>
+
+            <td>{{ reunion.total_asistencias }}</td>
+
+            <td>
+            {% if usuario.id_rol_id == 1 %}
+
+                {% if reunion.estado == "PROGRAMADA" %}
+                    <form method="POST"
+                        action="{% url 'abrir_reunion_qr' reunion.id_reunion %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-principal">
+                        Abrir reunión
+                        </button>
+                    </form>
+
+                {% elif reunion.estado == "ABIERTA" %}
+                    <form method="POST"
+                        action="{% url 'finalizar_reunion_qr' reunion.id_reunion %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-principal">
+                        Finalizar reunión
+                        </button>
+                    </form>
+
+                {% else %}
+                    <a href="{% url 'reporte_reunion_qr' reunion.id_reunion %}"
+                        class="btn-accion">
+                        Ver reporte
+                    </a>
+                {% endif %}
+
+                {% else %}
+                Sin acciones disponibles
+                {% endif %}
+            </td>
+
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="sin-datos">
+                        No existen reuniones registradas.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+{% endblock %}

@@ -1,0 +1,117 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+
+<div class="pagina">
+
+    <div class="pagina-header">
+        <div>
+            <h1>Historial manual de asistencia</h1>
+            <p class="subtitulo">
+                Archivo de registros anteriores. Las nuevas reuniones y asistencias
+                se gestionan en QR / Reuniones.
+            </p>
+        </div>
+        {% if usuario.id_rol_id == 1 %}
+            <a href="{% url 'lista_reuniones_qr' %}" class="btn-principal">
+                Ir a QR / Reuniones
+            </a>
+        {% endif %}
+    </div>
+
+    <form method="get">
+
+        <select name="socio">
+
+            <option value="">Todos los socios</option>
+
+            {% for socio in socios %}
+
+            <option
+                value="{{ socio.id_socio }}"
+                {% if socio_filtro|stringformat:"s" == socio.id_socio|stringformat:"s" %}
+                    selected
+                {% endif %}
+            >
+
+                {{ socio.numero_socio }} -
+                {{ socio.nombres }}
+                {{ socio.apellidos }}
+
+            </option>
+
+            {% endfor %}
+
+        </select>
+
+        <input
+            type="date"
+            name="fecha"
+            value="{{ fecha_filtro }}"
+        >
+
+        <input
+            type="text"
+            name="tipo"
+            value="{{ tipo_filtro }}"
+            placeholder="Tipo"
+        >
+
+        <button type="submit">
+            Filtrar
+        </button>
+
+    </form>
+
+    <br>
+
+    <div class="tabla-contenedor">
+    <table class="tabla-socios">
+
+        <thead>
+            <tr>
+                <th>Fecha</th>
+                <th>Socio</th>
+                <th>Tipo</th>
+                <th>Observación</th>
+            </tr>
+        </thead>
+
+        <tbody>
+
+        {% for asistencia in asistencias %}
+
+        <tr>
+
+            <td>{{ asistencia.fecha|date:"d/m/Y" }}</td>
+
+            <td>
+                {{ asistencia.id_socio.numero_socio }} -
+                {{ asistencia.id_socio.nombres }}
+                {{ asistencia.id_socio.apellidos }}
+            </td>
+
+            <td>{{ asistencia.tipo|default:"-" }}</td>
+
+            <td>{{ asistencia.observacion|default:"-" }}</td>
+
+        </tr>
+
+        {% empty %}
+
+        <tr>
+            <td colspan="4" class="sin-datos">
+                No existen asistencias registradas.
+            </td>
+        </tr>
+
+        {% endfor %}
+
+        </tbody>
+
+    </table>
+    </div>
+
+</div>
+
+{% endblock %}

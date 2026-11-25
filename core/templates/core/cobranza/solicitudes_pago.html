@@ -1,0 +1,36 @@
+{% extends "core/base.html" %}
+
+{% block title %}Pagos QR por verificar{% endblock %}
+
+{% block content %}
+<div>
+    <div class="pagina-header">
+        <h1>Solicitudes de pago QR</h1>
+        <p>Revisa el comprobante antes de aprobar; solo la aprobación registra el pago.</p>
+    </div>
+
+    {% for solicitud in solicitudes %}
+        <section class="panel" style="margin-bottom:18px;">
+            <div class="pagina-header">
+                <h2>Solicitud #{{ solicitud.id_solicitud }}</h2>
+                <span>{{ solicitud.get_estado_display }}</span>
+            </div>
+            <p><strong>Socio:</strong> {{ solicitud.id_socio.numero_socio }} — {{ solicitud.id_socio.nombres }} {{ solicitud.id_socio.apellidos }}</p>
+            <p><strong>Enviada:</strong> {{ solicitud.fecha_solicitud|date:"d/m/Y H:i" }}</p>
+            <p><strong>Total:</strong> Bs. {{ solicitud.monto_total|floatformat:2 }}</p>
+            <p><strong>Deudas:</strong>
+                {% for detalle in solicitud.detalles.all %}
+                    {{ detalle.id_deuda.id_periodo.mes|stringformat:"02d" }}/{{ detalle.id_deuda.id_periodo.gestion }}{% if not forloop.last %}, {% endif %}
+                {% empty %}
+                    Sin deudas asociadas
+                {% endfor %}
+            </p>
+            <a class="btn-principal" href="{% url 'detalle_solicitud_pago' solicitud.id_solicitud %}">Revisar solicitud</a>
+        </section>
+    {% empty %}
+        <section class="panel">
+            <p>No hay solicitudes de pago QR registradas.</p>
+        </section>
+    {% endfor %}
+</div>
+{% endblock %}

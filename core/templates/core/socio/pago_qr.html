@@ -1,0 +1,87 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Pago con QR | Cooperativa de Agua{% endblock %}
+
+{% block content %}
+<div class="pago-qr-pagina">
+    <a class="btn-secundario pago-qr-volver" href="{% url 'portal_socio' %}">← Volver a mi cuenta</a>
+
+    <header class="pago-qr-encabezado">
+        <span class="portal-etiqueta">PAGO SEGURO · COOPERATIVA DE AGUA</span>
+        <h1>Paga tus deudas con QR</h1>
+        <p>Escanea el código, realiza la transferencia por el importe exacto y envíanos tu comprobante.</p>
+    </header>
+
+    {% if error %}
+        <div class="portal-alerta" role="alert">
+            <span class="portal-alerta__icono">!</span>
+            <div><strong>No pudimos continuar con el pago</strong><p>{{ error }}</p></div>
+        </div>
+    {% endif %}
+
+    {% if deudas %}
+        <div class="pago-qr-columnas">
+            <section class="portal-panel pago-qr-resumen">
+                <span class="portal-etiqueta portal-etiqueta--oscura">TU PAGO</span>
+                <h2>Deudas seleccionadas</h2>
+                <p class="portal-texto-suave">Verifica los periodos y el saldo antes de transferir.</p>
+
+                <div class="pago-qr-deudas">
+                    {% for deuda in deudas %}
+                        <div class="pago-qr-deuda">
+                            <span class="pago-qr-periodo"><span aria-hidden="true">◷</span> Periodo {{ deuda.id_periodo.mes|stringformat:"02d" }}/{{ deuda.id_periodo.gestion }}</span>
+                            <strong>Bs. {{ deuda.saldo_pendiente|floatformat:2 }}</strong>
+                        </div>
+                    {% endfor %}
+                </div>
+
+                <div class="pago-qr-total">
+                    <div>
+                        <span>Total exacto a transferir</span>
+                        <small>Moneda nacional · Bolivianos</small>
+                    </div>
+                    <strong>Bs. {{ total|floatformat:2 }}</strong>
+                </div>
+
+                <div class="pago-qr-aviso">
+                    <span aria-hidden="true">ⓘ</span>
+                    <p>El código QR es estático. Ingresa manualmente el total indicado y confirma el monto en tu aplicación bancaria.</p>
+                </div>
+            </section>
+
+            <section class="portal-panel pago-qr-instrucciones">
+                <div class="pago-qr-pasos">
+                    <span class="pago-qr-paso"><strong>1</strong> Escanea y transfiere</span>
+                    <span class="pago-qr-paso"><strong>2</strong> Adjunta tu comprobante</span>
+                    <span class="pago-qr-paso"><strong>3</strong> Espera la verificación</span>
+                </div>
+
+                <div class="pago-qr-imagen">
+                    <img src="{% static 'img/qr_pago_cooperativa.jpeg' %}" alt="Código QR para pagar a la Cooperativa de Agua">
+                    <span>QR de pago de la cooperativa</span>
+                </div>
+
+                <p class="pago-qr-nota">Después de realizar la transferencia, adjunta una captura legible del comprobante para que administración pueda revisar el pago.</p>
+
+                <form class="pago-qr-formulario" method="post" action="{% url 'enviar_comprobante_pago' %}" enctype="multipart/form-data">
+                    {% csrf_token %}
+                    {% for deuda in deudas %}
+                        <input type="hidden" name="deudas" value="{{ deuda.id_deuda }}">
+                        <input type="hidden" name="saldo_{{ deuda.id_deuda }}" value="{{ deuda.saldo_pendiente }}">
+                    {% endfor %}
+
+                    <label class="pago-qr-etiqueta" for="comprobante">Comprobante de transferencia</label>
+                    <input class="pago-qr-archivo" id="comprobante" type="file" name="comprobante" accept=".jpg,.jpeg,.png,image/jpeg,image/png" required>
+                    <small class="pago-qr-ayuda-archivo">Imagen JPG o PNG · Máximo 5 MB</small>
+
+                    <button class="portal-boton portal-boton--principal pago-qr-enviar" type="submit">
+                        Enviar a revisión <span aria-hidden="true">→</span>
+                    </button>
+                    <p class="pago-qr-seguridad">Tu deuda quedará pendiente hasta que administración confirme el depósito. El envío del comprobante no registra el pago automáticamente.</p>
+                </form>
+            </section>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

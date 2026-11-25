@@ -1,0 +1,65 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+
+<div class="pagina informe-pagina">
+    <div class="informe-cabecera">
+        <div>
+            <h1>Informe de caja</h1>
+            <p>Historial de aperturas, ingresos, egresos y saldos.</p>
+        </div>
+        <div class="informe-acciones">
+            <a class="btn-principal" href="{% url 'exportar_caja_excel' %}">
+                Descargar Excel
+            </a>
+            <button class="btn-secundario" type="button" onclick="window.print()">
+                Imprimir
+            </button>
+        </div>
+    </div>
+
+    <div class="tabla-contenedor">
+        <table class="tabla-socios">
+            <thead>
+                <tr>
+                    <th>Caja</th>
+                    <th>Fecha apertura</th>
+                    <th>Fecha cierre</th>
+                    <th>Estado</th>
+                    <th>Saldo inicial</th>
+                    <th>Ingresos</th>
+                    <th>Egresos</th>
+                    <th>Saldo calculado</th>
+                    <th>Saldo final</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for caja in cajas %}
+                    <tr>
+                        <td>{{ caja.id_caja }}</td>
+                        <td>{{ caja.fecha_apertura|date:"d/m/Y" }}</td>
+                        <td>{{ caja.fecha_cierre|date:"d/m/Y"|default:"Sin cierre" }}</td>
+                        <td><span class="informe-estado">{{ caja.estado }}</span></td>
+                        <td>Bs {{ caja.saldo_inicial|floatformat:2 }}</td>
+                        <td>Bs {{ caja.total_ingresos|floatformat:2 }}</td>
+                        <td>Bs {{ caja.total_egresos|floatformat:2 }}</td>
+                        <td>Bs {{ caja.saldo_calculado|floatformat:2 }}</td>
+                        <td>
+                            {% if caja.saldo_final is not None %}
+                                Bs {{ caja.saldo_final|floatformat:2 }}
+                            {% else %}
+                                Sin cierre
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="9" class="sin-datos">No hay cajas registradas.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

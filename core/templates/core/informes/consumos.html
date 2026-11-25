@@ -1,0 +1,81 @@
+{% extends "core/base.html" %}
+
+{% block content %}
+
+<div class="pagina informe-pagina">
+    <div class="informe-cabecera">
+        <div>
+            <h1>Informe de consumos</h1>
+            <p>Consumo de agua e importe calculado por socio y periodo.</p>
+        </div>
+        <div class="informe-acciones">
+            <a class="btn-principal" href="{% url 'exportar_consumos_excel' %}{% if periodo_id %}?periodo={{ periodo_id|urlencode }}{% endif %}">
+                Descargar Excel
+            </a>
+            <button class="btn-secundario" type="button" onclick="window.print()">
+                Imprimir
+            </button>
+        </div>
+    </div>
+
+    <div class="informe-resumen">
+        <div class="informe-metrica">
+            <span>Consumo total</span>
+            <strong>{{ total_consumo|floatformat:2 }} m³</strong>
+        </div>
+        <div class="informe-metrica">
+            <span>Importe total</span>
+            <strong>Bs {{ total_importe|floatformat:2 }}</strong>
+        </div>
+    </div>
+
+    <form method="get" class="informe-filtros">
+        <label for="periodo">Periodo</label>
+        <select id="periodo" name="periodo">
+            <option value="">Todos los periodos</option>
+            {% for periodo in periodos %}
+                <option
+                    value="{{ periodo.id_periodo }}"
+                    {% if periodo_id|stringformat:"s" == periodo.id_periodo|stringformat:"s" %}selected{% endif %}
+                >
+                    {{ periodo.mes }}/{{ periodo.gestion }}
+                </option>
+            {% endfor %}
+        </select>
+        <button class="btn-principal" type="submit">Filtrar</button>
+    </form>
+
+    <div class="tabla-contenedor">
+        <table class="tabla-socios">
+            <thead>
+                <tr>
+                    <th>Socio</th>
+                    <th>Nombre</th>
+                    <th>Periodo</th>
+                    <th>Consumo</th>
+                    <th>Importe</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for consumo in consumos %}
+                    <tr>
+                        <td>{{ consumo.id_lectura.id_medidor.id_socio.numero_socio }}</td>
+                        <td>
+                            {{ consumo.id_lectura.id_medidor.id_socio.nombres }}
+                            {{ consumo.id_lectura.id_medidor.id_socio.apellidos }}
+                        </td>
+                        <td>{{ consumo.id_lectura.id_periodo.mes }}/{{ consumo.id_lectura.id_periodo.gestion }}</td>
+                        <td>{{ consumo.metros_cubicos|floatformat:2 }} m³</td>
+                        <td>Bs {{ consumo.importe|floatformat:2 }}</td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="5" class="sin-datos">No hay consumos para el periodo seleccionado.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}

@@ -1,0 +1,205 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Escáner QR | Cooperativa{% endblock %}
+
+{% block content %}
+
+<div class="pagina">
+
+    <div class="pagina-header">
+        <h1>Escáner de asistencia QR</h1>
+
+        <a href="{% url 'lista_reuniones_qr' %}"
+           class="btn-principal">
+            Volver a reuniones
+        </a>
+    </div>
+
+    <div class="tabla-contenedor" style="padding:25px;">
+
+        <h3>Seleccionar reunión</h3>
+
+        <select id="reunion"
+                style="width:100%;padding:12px;margin:15px 0;">
+            <option value="">Seleccione una reunión</option>
+
+            {% for reunion in reuniones %}
+            <option value="{{ reunion.id_reunion }}">
+                {{ reunion.titulo }} -
+                {{ reunion.fecha|date:"d/m/Y" }}
+            </option>
+            {% endfor %}
+        </select>
+
+        <div style="max-width:500px;margin:20px auto;">
+
+            <div id="reader"></div>
+
+        </div>
+
+        <div style="text-align:center;margin:20px;">
+
+            <button type="button"
+                    id="btn-iniciar"
+                    class="btn-principal">
+                Activar cámara
+            </button>
+
+            <button type="button"
+                    id="btn-detener"
+                    class="btn-principal"
+                    disabled>
+                Detener cámara
+            </button>
+
+        </div>
+
+        <div id="resultado"
+             style="padding:15px;text-align:center;">
+            Seleccione una reunión y active la cámara.
+        </div>
+
+    </div>
+
+</div>
+
+<script src="https://unpkg.com/html5-qrcode"></script>
+
+<script>
+
+let scanner = null;
+let procesando = false;
+
+const reunion = document.getElementById("reunion");
+const resultado = document.getElementById("resultado");
+
+const btnIniciar = document.getElementById("btn-iniciar");
+const btnDetener = document.getElementById("btn-detener");
+
+
+btnIniciar.addEventListener("click", async function() {
+
+    if (!reunion.value) {
+        resultado.innerHTML = "Seleccione una reunión primero.";
+        return;
+    }
+
+    try {
+
+        if (!scanner) {
+            scanner = new Html5Qrcode("reader");
+        }
+
+        await scanner.start(
+            { facingMode: "environment" },
+            {
+                fps: 10,
+                qrbox: { width: 250, height: 250 }
+            },
+            codigo => procesarQR(codigo),
+            () => {}
+        );
+
+        btnIniciar.disabled = true;
+        btnDetener.disabled = false;
+
+        resultado.innerHTML = "Cámara activada. Escanee una tarjeta.";
+
+    } catch (error) {
+
+        resultado.innerHTML =
+            "No se pudo activar la cámara: " + error;
+
+    }
+
+});
+
+
+async function procesarQR(token) {
+
+    if (procesando) return;
+
+    procesando = true;
+
+    try {
+
+        const datos = new URLSearchParams();
+
+        datos.append("token", token);
+        datos.append("id_reunion", reunion.value);
+
+        const respuesta = await fetch(
+            "{% url 'registrar_asistencia_qr' %}",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type":
+                        "application/x-www-form-urlencoded",
+
+                    "X-CSRFToken": "{{ csrf_token }}"
+                },
+                body: datos
+            }
+        );
+
+        const resultadoJSON = await respuesta.json();
+
+        if (resultadoJSON.ok) {
+
+            resultado.innerHTML = `
+                <h2>${resultadoJSON.duplicado
+                    ? "Asistencia ya registrada"
+                    : "Asistencia registrada"}</h2>
+
+                <h3>${resultadoJSON.socio.nombre}</h3>
+
+                <p>
+                    Número de socio:
+                    ${resultadoJSON.socio.numero}
+                </p>
+
+                <p>${resultadoJSON.mensaje}</p>
+
+                <p>${resultadoJSON.fecha_hora}</p>
+            `;
+
+        } else {
+
+            resultado.innerHTML =
+                "<h3>" + resultadoJSON.mensaje + "</h3>";
+
+        }
+
+    } catch (error) {
+
+        resultado.innerHTML =
+            "Error al comunicarse con el servidor.";
+
+    }
+
+    setTimeout(() => {
+        procesando = false;
+    }, 2000);
+
+}
+
+
+btnDetener.addEventListener("click", async function() {
+
+    if (scanner) {
+
+        await scanner.stop();
+
+        btnIniciar.disabled = false;
+        btnDetener.disabled = true;
+
+        resultado.innerHTML = "Cámara detenida.";
+
+    }
+
+});
+
+</script>
+
+{% endblock %}

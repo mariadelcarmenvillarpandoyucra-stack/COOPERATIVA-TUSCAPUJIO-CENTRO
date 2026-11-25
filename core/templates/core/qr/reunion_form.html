@@ -1,0 +1,83 @@
+
+{% extends "core/base.html" %}
+
+{% block title %}Nueva reunión{% endblock %}
+
+{% block content %}
+
+<div class="pagina">
+
+    <div class="pagina-header">
+        <h1>Registrar reunión</h1>
+    </div>
+
+    {% if error %}
+    <div class="mensaje-error">
+        {{ error }}
+    </div>
+    {% endif %}
+
+    <div class="formulario-contenedor">
+
+        <form method="POST">
+            {% csrf_token %}
+
+            <div class="form-grid">
+
+                <div class="campo campo-completo">
+                    <label>Título de la reunión</label>
+                    <input
+                        type="text"
+                        name="titulo"
+                        required
+                        maxlength="150"
+                    >
+                </div>
+
+                <div class="campo">
+                    <label>Fecha</label>
+                    <input
+                        type="date"
+                        name="fecha"
+                        required
+                    >
+                </div>
+
+                <div class="campo">
+                    <label>Hora</label>
+                    <input
+                        type="time"
+                        name="hora"
+                    >
+                </div>
+
+                <div class="campo campo-completo">
+                    <label>Descripción</label>
+                    <textarea
+                        name="descripcion"
+                        rows="4"
+                        maxlength="300"
+                    ></textarea>
+                </div>
+
+            </div>
+
+            <div class="formulario-acciones">
+
+                <a href="{% url 'lista_reuniones_qr' %}">
+                    Cancelar
+                </a>
+
+                <button type="submit" class="btn-principal">
+                    Guardar reunión
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+{% endblock %}

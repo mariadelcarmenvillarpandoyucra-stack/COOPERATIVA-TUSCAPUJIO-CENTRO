@@ -1,0 +1,224 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Mi cuenta | Cooperativa de Agua{% endblock %}
+
+{% block content %}
+<div class="portal-dashboard">
+    {% if error %}
+        <section class="portal-alerta" role="alert">
+            <span class="portal-alerta__icono">!</span>
+            <div>
+                <h1>No pudimos abrir tu cuenta</h1>
+                <p>{{ error }}</p>
+            </div>
+        </section>
+    {% else %}
+        <section class="portal-intro">
+            <div class="portal-intro__contenido">
+                <span class="portal-etiqueta">PORTAL DEL SOCIO · Nº {{ socio.numero_socio }}</span>
+                <h1>Hola, {{ socio.nombres }}</h1>
+                <p>Consulta tus obligaciones, revisa tus pagos y mantente al día con tu servicio de agua.</p>
+                <a class="portal-boton" href="#portal-deudas">Revisar mis deudas <span aria-hidden="true">↓</span></a>
+            </div>
+            <div class="portal-intro__agua" aria-hidden="true">
+                <span>💧</span>
+            </div>
+        </section>
+
+        <section class="portal-metricas" aria-label="Resumen de cuenta">
+            <article class="portal-metrica portal-metrica--pendiente">
+                <span class="portal-metrica__icono" aria-hidden="true">↗</span>
+                <div>
+                    <p>Saldo pendiente</p>
+                    <strong>Bs. {{ total_pendiente|floatformat:2 }}</strong>
+                </div>
+            </article>
+            <article class="portal-metrica portal-metrica--pagado">
+                <span class="portal-metrica__icono" aria-hidden="true">✓</span>
+                <div>
+                    <p>Total pagado</p>
+                    <strong>Bs. {{ total_pagado|floatformat:2 }}</strong>
+                </div>
+            </article>
+        </section>
+
+        <div class="portal-columnas">
+            <div class="portal-columna-principal">
+                <section class="portal-panel" id="portal-deudas">
+                    <div class="portal-titulo-seccion">
+                        <div>
+                            <span class="portal-etiqueta portal-etiqueta--oscura">ESTADO DE CUENTA</span>
+                            <h2>Mis deudas y cobros</h2>
+                        </div>
+                        <span class="portal-contador">{{ deudas|length }} periodos</span>
+                    </div>
+
+                    <form method="post" action="{% url 'iniciar_pago_socio' %}">
+                        {% csrf_token %}
+                        <div class="portal-lista-deudas">
+                            {% for deuda in deudas %}
+                                <article class="portal-deuda">
+                                    <div class="portal-deuda__cabecera">
+                                        <div>
+                                            <span class="portal-etiqueta portal-etiqueta--oscura">PERIODO</span>
+                                            <h3>{{ deuda.id_periodo.mes|stringformat:"02d" }}/{{ deuda.id_periodo.gestion }}</h3>
+                                            <p>Generada el {{ deuda.fecha_generacion|date:"d/m/Y" }}</p>
+                                        </div>
+                                        {% if deuda.saldo_pendiente == 0 %}
+                                            <span class="estado pagada">Pagada</span>
+                                        {% elif deuda.tiene_solicitud_pendiente %}
+                                            <span class="estado pendiente">En revisión</span>
+                                        {% elif deuda.estado == "VENCIDA" %}
+                                            <span class="estado vencida">Vencida</span>
+                                        {% elif deuda.estado == "PENDIENTE" %}
+                                            <span class="estado pendiente">Pendiente</span>
+                                        {% else %}
+                                            <span class="estado">{{ deuda.estado }}</span>
+                                        {% endif %}
+                                    </div>
+
+                                    <div class="portal-detalles-cobro">
+                                        {% for detalle in deuda.detalledeudas_set.all %}
+                                            <div class="portal-linea-cobro">
+                                                <span>
+                                                    <strong>{{ detalle.concepto }}</strong>
+                                                    {% if detalle.descripcion %}<small>{{ detalle.descripcion }}</small>{% endif %}
+                                                </span>
+                                                <span>Bs. {{ detalle.importe|floatformat:2 }}</span>
+                                            </div>
+                                        {% empty %}
+                                            <p class="portal-texto-suave">No hay detalles registrados para este periodo.</p>
+                                        {% endfor %}
+                                    </div>
+
+                                    <div class="portal-saldo">
+                                        <span>Saldo pendiente</span>
+                                        <strong>Bs. {{ deuda.saldo_pendiente|floatformat:2 }}</strong>
+                                    </div>
+
+                                    {% if deuda.tiene_solicitud_pendiente %}
+                                        <p class="portal-nota-revision">Tu comprobante está pendiente de revisión. El pago se aplicará cuando la cooperativa lo apruebe.</p>
+                                    {% elif deuda.puede_pagar %}
+                                        <label class="portal-seleccion">
+                                            <input type="checkbox" name="deudas" value="{{ deuda.id_deuda }}">
+                                            <span>Seleccionar para pagar <strong>Bs. {{ deuda.saldo_pendiente|floatformat:2 }}</strong></span>
+                                        </label>
+                                    {% endif %}
+                                </article>
+                            {% empty %}
+                                <div class="portal-vacio">
+                                    <span aria-hidden="true">✨</span>
+                                    <h3>Estás al día</h3>
+                                    <p>No tienes deudas registradas en tu cuenta.</p>
+                                </div>
+                            {% endfor %}
+                        </div>
+
+                        {% if deudas and hay_deudas_pagables %}
+                            <button class="portal-boton portal-boton--principal" type="submit">
+                                Continuar al pago con QR <span aria-hidden="true">→</span>
+                            </button>
+                        {% elif deudas %}
+                            <p class="portal-texto-suave portal-sin-deudas-pago">No hay deudas disponibles para iniciar un pago.</p>
+                        {% endif %}
+                    </form>
+                </section>
+
+                <section class="portal-panel">
+                    <div class="portal-titulo-seccion">
+                        <div>
+                            <span class="portal-etiqueta portal-etiqueta--oscura">SEGUIMIENTO</span>
+                            <h2>Mis solicitudes de pago</h2>
+                        </div>
+                    </div>
+                    <div class="portal-historial">
+                        {% for solicitud in solicitudes_pago %}
+                            <article class="portal-solicitud">
+                                <div class="portal-solicitud__resumen">
+                                    <span class="portal-solicitud__icono" aria-hidden="true">↗</span>
+                                    <div>
+                                        <strong>Solicitud #{{ solicitud.id_solicitud }}</strong>
+                                        <p>{{ solicitud.fecha_solicitud|date:"d/m/Y H:i" }} · Bs. {{ solicitud.monto_total|floatformat:2 }}</p>
+                                    </div>
+                                </div>
+                                <div class="portal-solicitud__acciones">
+                                    <span class="estado {% if solicitud.estado == 'APROBADA' %}pagada{% elif solicitud.estado == 'RECHAZADA' %}vencida{% else %}pendiente{% endif %}">
+                                        {{ solicitud.get_estado_display }}
+                                    </span>
+                                    <a href="{% url 'ver_comprobante_solicitud_pago' solicitud.id_solicitud %}">Ver comprobante</a>
+                                    {% if solicitud.estado == "APROBADA" %}
+                                        <a href="{% url 'recibo_pago_socio' solicitud.id_solicitud %}">Descargar recibo</a>
+                                    {% elif solicitud.estado == "RECHAZADA" and solicitud.observacion_revision %}
+                                        <p class="portal-motivo">Motivo: {{ solicitud.observacion_revision }}</p>
+                                    {% endif %}
+                                </div>
+                            </article>
+                        {% empty %}
+                            <p class="portal-texto-suave">Aún no tienes solicitudes de pago.</p>
+                        {% endfor %}
+                    </div>
+                </section>
+
+                <section class="portal-panel">
+                    <div class="portal-titulo-seccion">
+                        <div>
+                            <span class="portal-etiqueta portal-etiqueta--oscura">HISTORIAL</span>
+                            <h2>Pagos confirmados</h2>
+                        </div>
+                    </div>
+                    {% for pago in pagos %}
+                        <div class="portal-linea-cobro portal-pago-confirmado">
+                            <span>
+                                <strong>Periodo {{ pago.id_deuda.id_periodo.mes|stringformat:"02d" }}/{{ pago.id_deuda.id_periodo.gestion }}</strong>
+                                <small>{{ pago.fecha_pago|date:"d/m/Y H:i" }}</small>
+                            </span>
+                            <strong>Bs. {{ pago.importe|floatformat:2 }}</strong>
+                        </div>
+                    {% empty %}
+                        <p class="portal-texto-suave">Todavía no hay pagos confirmados.</p>
+                    {% endfor %}
+                </section>
+            </div>
+
+            <aside class="portal-columna-lateral">
+                <section class="portal-panel portal-panel--qr">
+                    <span class="portal-etiqueta portal-etiqueta--oscura">IDENTIFICACIÓN</span>
+                    <h2>Mi código QR</h2>
+                    <p class="portal-texto-suave">Preséntalo al personal cuando asistas a una reunión de la cooperativa.</p>
+                    {% if codigo_qr %}
+                        <div class="portal-qr">
+                            <img src="{% url 'mi_imagen_qr' %}" alt="Código QR de {{ socio.nombres }} {{ socio.apellidos }}">
+                            <strong>Socio Nº {{ socio.numero_socio }}</strong>
+                            <span>{{ socio.nombres }} {{ socio.apellidos }}</span>
+                        </div>
+                    {% else %}
+                        <div class="portal-qr portal-qr--vacio">
+                            <span aria-hidden="true">▦</span>
+                            <p>Tu código QR todavía no está disponible.</p>
+                            <small>Consulta con la administración.</small>
+                        </div>
+                    {% endif %}
+                </section>
+
+                <section class="portal-panel portal-panel--datos">
+                    <span class="portal-etiqueta portal-etiqueta--oscura">MI PERFIL</span>
+                    <h2>Datos del socio</h2>
+                    <div class="portal-dato">
+                        <span>Número de socio</span>
+                        <strong>{{ socio.numero_socio }}</strong>
+                    </div>
+                    <div class="portal-dato">
+                        <span>Nombre completo</span>
+                        <strong>{{ socio.nombres }} {{ socio.apellidos }}</strong>
+                    </div>
+                    <div class="portal-dato">
+                        <span>Dirección</span>
+                        <strong>{{ socio.direccion|default:"No registrada" }}</strong>
+                    </div>
+                </section>
+            </aside>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}
